@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DNS Name Resolution Simulation — univcampus.edu</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <!-- Header & Brand Top Bar -->
+    <header class="app-header">
+        <div class="header-inner">
+            <div class="brand-section">
+                <div class="brand-icon">DNS</div>
+                <div class="brand-text">
+                    <h1>Design and Implementation of a DNS Name Resolution Solution for univcampus.edu</h1>
+                    <p>Interactive Educational DNS Simulation for University Networks &amp; Systems</p>
+                </div>
+            </div>
+            <div class="header-status-pills">
+                <div class="status-pill">
+                    <span class="status-indicator-dot"></span>
+                    <span>Zone: <strong>univcampus.edu (Active)</strong></span>
+                </div>
+                <div class="status-pill">
+                    <span>NS: <strong>ns1.univcampus.edu (192.0.2.2)</strong></span>
+                </div>
+                <div class="status-pill">
+                    <span>Resolver: <strong>192.0.2.1</strong></span>
+                </div>
+                <div class="status-pill">
+                    <span>Client: <strong>192.0.2.100</strong></span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Guided Demonstration Flow Stepper -->
+    <section class="demo-stepper-bar">
+        <div class="demo-stepper-inner">
+            <div class="demo-stepper-label">
+                <span>🎓 Assignment Presentation Tour:</span>
+            </div>
+            <div class="demo-pills-container" id="demoPillsContainer">
+                <button class="demo-pill-btn active" data-demo="1">Demo 1: Dashboard</button>
+                <button class="demo-pill-btn" data-demo="2">Demo 2: Zone Records</button>
+                <button class="demo-pill-btn" data-demo="3">Demo 3: Query www</button>
+                <button class="demo-pill-btn" data-demo="4">Demo 4: Query web (CNAME)</button>
+                <button class="demo-pill-btn" data-demo="5">Demo 5: Query MX</button>
+                <button class="demo-pill-btn" data-demo="6">Demo 6: Query cse</button>
+                <button class="demo-pill-btn" data-demo="7">Demo 7: Cache Hit</button>
+                <button class="demo-pill-btn" data-demo="8">Demo 8: Change Web IP</button>
+                <button class="demo-pill-btn" data-demo="9">Demo 9: Query web Again</button>
+                <button class="demo-pill-btn" data-demo="10">Demo 10: CNAME Invariance</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Active Demo Banner / Presentation Script Note -->
+    <section class="demo-banner-box" id="demoBannerBox">
+        <div class="demo-banner-content">
+            <span class="demo-badge" id="demoBadge">DEMO 1 / 10</span>
+            <span id="demoTitleText"><strong>Overview:</strong> University DNS Zone Dashboard for univcampus.edu initialized.</span>
+        </div>
+        <div class="demo-banner-actions">
+            <button class="btn btn-secondary btn-sm" id="prevDemoBtn" disabled>&larr; Prev Demo</button>
+            <button class="btn btn-primary btn-sm" id="runDemoActionBtn">▶ Execute Step</button>
+            <button class="btn btn-secondary btn-sm" id="nextDemoBtn">Next Demo &rarr;</button>
+        </div>
+    </section>
+
+    <!-- Global Simulation Controls Bar -->
+    <section class="global-controls-bar">
+        <div class="global-controls-inner">
+            <div class="controls-group">
+                <button class="btn btn-primary" id="btnResolveQueryTop">⚡ Resolve Query</button>
+                <button class="btn btn-secondary" id="btnStepByStepTop">⏯️ Step-by-Step Resolution</button>
+                <button class="btn btn-secondary" id="btnShowZoneRecords">📋 Show DNS Records</button>
+                <button class="btn btn-secondary" id="btnRunNslookupTop">💻 Run nslookup</button>
+                <button class="btn btn-warning" id="btnUpdateIpModalTrigger">⚙️ Update IP</button>
+            </div>
+            <div class="controls-group">
+                <button class="btn btn-danger btn-sm" id="btnClearCacheTop">🧹 Clear Cache</button>
+                <button class="btn btn-secondary btn-sm" id="btnResetSimTop">🔄 Reset Simulation</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Application Grid -->
+    <main class="main-layout">
+        <div class="dashboard-grid-2col">
+            <!-- LEFT COLUMN -->
+            <div class="dashboard-col">
+
+                <!-- A. DNS Zone Records Panel -->
+                <section class="card" id="secZoneRecords">
+                    <div class="card-header">
+                        <div class="card-header-left">
+                            <span class="card-icon">📋</span>
+                            <h2>DNS Zone Records (univcampus.edu)</h2>
+                        </div>
+                        <span class="card-badge" id="recordsCountBadge">5 Records Configured</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="records-table-wrapper">
+                            <table class="records-table" id="zoneRecordsTable">
+                                <thead>
+                                    <tr>
+                                        <th>Record Type</th>
+                                        <th>Hostname / Name</th>
+                                        <th>Value / Target</th>
+                                        <th>Priority</th>
+                                        <th>TTL</th>
+                                        <th>Purpose / Description</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recordsTableBody">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Minimum Required DNS Records Reference Box -->
+                        <div class="min-records-box">
+                            <div class="min-records-title">📌 Minimum Required DNS Records (Zone Specification)</div>
+                            <div class="min-records-code">www.univcampus.edu.   IN  A      192.0.2.10
+mail.univcampus.edu.  IN  A      192.0.2.20
+cse.univcampus.edu.   IN  A      192.0.2.30
+web.univcampus.edu.   IN  CNAME  www.univcampus.edu.
+univcampus.edu.       IN  MX     10 mail.univcampus.edu.</div>
+                            <div class="min-records-statement">
+                                <span>✔</span>
+                                <span>These records are sufficient to satisfy all requirements in the given scenario.</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- B. DNS Query Simulator & Animated Step-by-Step Resolution -->
+                <section class="card" id="secQuerySimulator" style="margin-top: 1.5rem;">
+                    <div class="card-header">
+                        <div class="card-header-left">
+                            <span class="card-icon">🔍</span>
+                            <h2>DNS Query Simulator &amp; Resolution Trace</h2>
+                        </div>
+                        <span class="card-badge" id="queryStatusBadge">Ready for Query</span>
+                    </div>
+                    <div class="card-body">
+                        <!-- Query Input Form -->
+                        <div class="query-form-container">
+                            <div class="query-input-row">
+                                <div class="query-input-wrapper">
+                                    <span class="query-input-icon">🌐</span>
+                                    <input type="text" class="query-input" id="domainQueryInput" value="web.univcampus.edu" placeholder="Enter domain name e.g. web.univcampus.edu">
+                                </div>
+                                <button class="btn btn-primary" id="btnResolveDns">Resolve DNS</button>
+                                <button class="btn btn-accent" id="btnStepByStep">Step-by-Step</button>
+                            </div>
+                            <!-- Preset Quick Buttons -->
+                            <div class="preset-pills-bar">
+                                <span class="preset-label">Quick Presets:</span>
+                                <button class="preset-btn" data-query="www.univcampus.edu">www.univcampus.edu (A)</button>
+                                <button class="preset-btn" data-query="web.univcampus.edu">web.univcampus.edu (CNAME)</button>
+                                <button class="preset-btn" data-query="mail.univcampus.edu">mail.univcampus.edu (A)</button>
+                                <button class="preset-btn" data-query="cse.univcampus.edu">cse.univcampus.edu (A)</button>
+                                <button class="preset-btn" data-query="univcampus.edu" data-type="MX">univcampus.edu (MX)</button>
+                                <button class="preset-btn" data-query="unknown.univcampus.edu" style="border-color: rgba(244,63,94,0.4); color: #fb7185;">unknown.univcampus.edu (NXDOMAIN)</button>
+                            </div>
+                        </div>
+
+                        <!-- Stepper Visual Sequence (6 Steps) -->
+                        <div class="stepper-container" id="stepperContainer">
+                            <!-- Step 1 -->
+                            <div class="step-card" id="stepCard1">
+                                <div class="step-card-top">
+                                    <div class="step-title-group">
+                                        <span class="step-num-badge">1</span>
+                                        <span class="step-name">Step 1 — Client Request</span>
+                                    </div>
+                                    <span class="step-actor-flow">Client &rarr; Local DNS Resolver</span>
+                                </div>
+                                <div class="step-msg-box" id="stepMsg1">Query: web.univcampus.edu</div>
+                                <div class="step-detail-text" id="stepDetail1">Client initiates DNS query to the configured local recursive resolver.</div>
+                            </div>
+
+                            <!-- Step 2 -->
+                            <div class="step-card" id="stepCard2">
+                                <div class="step-card-top">
+                                    <div class="step-title-group">
+                                        <span class="step-num-badge">2</span>
+                                        <span class="step-name">Step 2 — Resolver Checks Cache</span>
+                                    </div>
+                                    <span class="step-actor-flow">Local Resolver &rarr; Checking DNS Cache</span>
+                                </div>
+                                <div class="step-msg-box" id="stepMsg2">Local Resolver &rarr; Checking DNS Cache<br>Cache MISS</div>
+                                <div class="step-detail-text" id="stepDetail2">Resolver checks internal cache. If missing, it queries authoritative nameserver.</div>
+                            </div>
+
+                            <!-- Step 3 -->
+                            <div class="step-card" id="stepCard3">
+                                <div class="step-card-top">
+                                    <div class="step-title-group">
+                                        <span class="step-num-badge">3</span>
+                                        <span class="step-name">Step 3 — Resolver Queries DNS</span>
+                                    </div>
+                                    <span class="step-actor-flow">Local Resolver &rarr; DNS Server</span>
+                                </div>
+                                <div class="step-msg-box" id="stepMsg3">Local Resolver &rarr; DNS Server<br>Query: web.univcampus.edu</div>
+                                <div class="step-detail-text" id="stepDetail3">Resolver contacts authoritative nameserver for zone univcampus.edu.</div>
+                            </div>
+
+                            <!-- Step 4 -->
+                            <div class="step-card" id="stepCard4">
+                                <div class="step-card-top">
+                                    <div class="step-title-group">
+                                        <span class="step-num-badge">4</span>
+                                        <span class="step-name">Step 4 — DNS Server Finds CNAME</span>
+                                    </div>
+                                    <span class="step-actor-flow">DNS Server &rarr; Zone Table</span>
+                                </div>
+                                <div class="step-msg-box" id="stepMsg4">web.univcampus.edu<br>CNAME: www.univcampus.edu</div>
+                                <div class="step-detail-text" id="stepDetail4">web.univcampus.edu is an alias for www.univcampus.edu.</div>
+                            </div>
+
+                            <!-- Step 5 -->
+                            <div class="step-card" id="stepCard5">
+                                <div class="step-card-top">
+                                    <div class="step-title-group">
+                                        <span class="step-num-badge">5</span>
+                                        <span class="step-name">Step 5 — Resolve the Target</span>
+                                    </div>
+                                    <span class="step-actor-flow">Resolver &rarr; Target A Record</span>
+                                </div>
+                                <div class="step-msg-box" id="stepMsg5">The resolver then looks up:<br>www.univcampus.edu<br>Find: A = 192.0.2.10</div>
+                                <div class="step-detail-text" id="stepDetail5">Resolver queries and resolves canonical target hostname to IP.</div>
+                            </div>
+
+                            <!-- Step 6 -->
+                            <div class="step-card" id="stepCard6">
+                                <div class="step-card-top">
+                                    <div class="step-title-group">
+                                        <span class="step-num-badge">6</span>
+                                        <span class="step-name">Step 6 — Return Result</span>
+                                    </div>
+                                    <span class="step-actor-flow">DNS Server &rarr; Local Resolver &rarr; Client</span>
+                                </div>
+                                <div class="step-msg-box" id="stepMsg6">Final result:<br>web.univcampus.edu &rarr; www.univcampus.edu &rarr; 192.0.2.10</div>
+                                <div class="step-detail-text" id="stepDetail6">Client receives response and local resolver caches records for 3600 seconds.</div>
+                            </div>
+                        </div>
+
+                        <!-- Step Navigation Controls -->
+                        <div class="stepper-nav-bar" id="stepperNavBar">
+                            <div class="controls-group">
+                                <button class="btn btn-secondary btn-sm" id="btnPrevStep" disabled>&larr; Prev Step</button>
+                                <button class="btn btn-primary btn-sm" id="btnNextStep">Next Step &rarr;</button>
+                                <button class="btn btn-accent btn-sm" id="btnAutoPlay">▶ Auto Play</button>
+                            </div>
+                            <div class="controls-group">
+                                <span class="stepper-progress-text" id="stepProgressText">Step 0 of 6</span>
+                                <select class="btn btn-secondary btn-sm" id="speedSelector" style="padding: 0.25rem 0.5rem;">
+                                    <option value="1200">Speed: 1x</option>
+                                    <option value="700">Speed: 1.5x</option>
+                                    <option value="400">Speed: 2x</option>
+                                    <option value="2200">Speed: 0.5x (Slow)</option>
+                                </select>
+                                <button class="btn btn-secondary btn-sm" id="btnResetSteps">↺ Reset</button>
+                            </div>
+                        </div>
+
+                        <!-- Prominent Final IP Result Display -->
+                        <div class="final-result-card" id="finalResultCard" style="display: none;">
+                            <div class="final-result-left">
+                                <h4 id="finalResultHeaderTitle">FINAL RESOLVED IP ADDRESS</h4>
+                                <div class="final-result-domain" id="finalResultDomainName">web.univcampus.edu</div>
+                                <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.25rem;" id="finalResultChainText">web.univcampus.edu &rarr; www.univcampus.edu &rarr; 192.0.2.10</div>
+                            </div>
+                            <div class="final-result-right">
+                                <div class="final-result-value-badge" id="finalResultIpBadge">192.0.2.10</div>
+                            </div>
+                        </div>
+
+                    </div>
+                </section>
+
+                <!-- C. Web Server IP Address Change Simulation -->
+                <section class="card" id="secIpChange" style="margin-top: 1.5rem;">
+                    <div class="card-header">
+                        <div class="card-header-left">
+                            <span class="card-icon">⚙️</span>
+                            <h2>Web Server IP Change Simulation</h2>
+                        </div>
+                        <span class="card-badge" id="webIpBadgeCurrent">Current: 192.0.2.10</span>
+                    </div>
+                    <div class="card-body">
+                        <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 1rem;">
+                            Simulate changing the physical web server host IP from <code>192.0.2.10</code> to <code>192.0.2.50</code> and observe how DNS record abstraction isolates aliases from infrastructure changes.
+                        </p>
+
+                        <!-- Form -->
+                        <div class="query-input-row">
+                            <div style="font-size: 0.85rem; color: var(--text-secondary);">
+                                Current IP: <strong style="color: #f8fafc; font-family: monospace;">192.0.2.10</strong>
+                            </div>
+                            <div class="query-input-wrapper" style="max-width: 220px;">
+                                <input type="text" class="query-input" id="newWebServerIpInput" value="192.0.2.50" placeholder="e.g. 192.0.2.50" style="padding-left: 0.75rem;">
+                            </div>
+                            <button class="btn btn-warning" id="btnUpdateWebServerIp">Update Web Server IP</button>
+                            <button class="btn btn-secondary btn-sm" id="btnSet50Preset">Set 192.0.2.50</button>
+                        </div>
+
+                        <!-- Side-by-Side Flow Visualizer: Before vs After -->
+                        <div class="ip-change-grid">
+                            <div class="ip-flow-box">
+                                <div class="ip-flow-box-title">
+                                    <span>Before IP Update</span>
+                                    <span class="type-badge type-badge-a">Original</span>
+                                </div>
+                                <div class="ip-flow-chain">
+                                    <div class="chain-item">web.univcampus.edu</div>
+                                    <div class="chain-arrow">&darr; CNAME</div>
+                                    <div class="chain-item">www.univcampus.edu</div>
+                                    <div class="chain-arrow">&darr; A Record</div>
+                                    <div class="chain-item chain-ip-old" id="boxIpBefore">192.0.2.10</div>
+                                </div>
+                            </div>
+                            <div class="ip-flow-box" style="border-color: rgba(56,189,248,0.4);">
+                                <div class="ip-flow-box-title">
+                                    <span style="color: var(--accent-cyan);">After IP Update</span>
+                                    <span class="type-badge type-badge-a" id="badgeAfterStatus">Updated</span>
+                                </div>
+                                <div class="ip-flow-chain">
+                                    <div class="chain-item">web.univcampus.edu</div>
+                                    <div class="chain-arrow">&darr; CNAME (Unchanged)</div>
+                                    <div class="chain-item">www.univcampus.edu</div>
+                                    <div class="chain-arrow">&darr; A Record (Updated)</div>
+                                    <div class="chain-item chain-ip-new" id="boxIpAfter">192.0.2.50</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Prominent Explanation Callout Box -->
+                        <div class="ip-explanation-callout">
+                            <h4>💡 Key Architectural Takeaway</h4>
+                            <p id="ipChangeExplanationText">
+                                <strong>Only the A record for www.univcampus.edu needs to be updated.</strong> The CNAME remains unchanged because it points to the hostname <code>www.univcampus.edu</code>, not directly to an IP address.
+                            </p>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- RIGHT COLUMN -->
+            <div class="dashboard-col">
+
+                <!-- D. Interactive DNS Architecture Network Diagram -->
+                <section class="card" id="secArchitectureDiagram">
+                    <div class="card-header">
+                        <div class="card-header-left">
+                            <span class="card-icon">🌐</span>
+                            <h2>DNS Architecture &amp; Resolution Path</h2>
+                        </div>
+                        <span class="card-badge">Interactive SVG Topology</span>
+                    </div>
+                    <div class="card-body" style="padding: 0.75rem;">
+                        <div class="diagram-container">
+                            <svg class="diagram-svg" id="dnsNetworkSvg" viewBox="0 0 620 480" xmlns="http://www.w3.org/2000/svg">
+                                <defs>
+                                    <filter id="glowFilter" x="-20%" y="-20%" width="140%" height="140%">
+                                        <feGaussianBlur stdDeviation="4" result="blur" />
+                                        <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                                    </filter>
+                                    <linearGradient id="nodeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" stop-color="#1e293b" />
+                                        <stop offset="100%" stop-color="#0f172a" />
+                                    </linearGradient>
+                                    <linearGradient id="serverGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" stop-color="#1e3a5f" />
+                                        <stop offset="100%" stop-color="#0f2038" />
+                                    </linearGradient>
+                                    <linearGradient id="resolverGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" stop-color="#2e1f4d" />
+                                        <stop offset="100%" stop-color="#18102a" />
+                                    </linearGradient>
+                                </defs>
+
+                                <!-- Static Network Connection Lines -->
+                                <g id="svgLinksGroup">
+                                    <!-- Client to Resolver -->
+                                    <path id="path-client-resolver" class="svg-link" d="M 100 80 L 100 200" />
+                                    <!-- Resolver to Cache -->
+                                    <path id="path-resolver-cache" class="svg-link" d="M 160 230 L 230 230" />
+                                    <!-- Resolver to DNS Server -->
+                                    <path id="path-resolver-server" class="svg-link" d="M 100 260 L 100 370 L 320 370" />
+                                    <!-- Server to www -->
+                                    <path id="path-server-www" class="svg-link" d="M 420 340 L 520 230" />
+                                    <!-- Server to mail -->
+                                    <path id="path-server-mail" class="svg-link" d="M 420 370 L 520 340" />
+                                    <!-- Server to cse -->
+                                    <path id="path-server-cse" class="svg-link" d="M 420 400 L 520 440" />
+                                    <!-- web CNAME to www -->
+                                    <path id="path-web-cname" class="svg-link cname-link" d="M 520 120 L 520 190" />
+                                    <!-- Server to web alias -->
+                                    <path id="path-server-web" class="svg-link" d="M 380 340 L 380 120 L 460 120" />
+                                    <!-- Server to MX -->
+                                    <path id="path-server-mx" class="svg-link" d="M 420 370 L 470 370 L 470 340 L 520 340" />
+                                    <!-- Return path to client -->
+                                    <path id="path-resolver-client" class="svg-link" d="M 100 200 L 100 80" />
+                                </g>
+
+                                <!-- Animated Pulse Circle -->
+                                <circle id="packetPulse" class="pulse-packet" cx="100" cy="80" r="7" style="opacity: 0;"></circle>
+
+                                <!-- NODES -->
+                                <!-- Node: Client Workstation -->
+                                <g id="node-client" class="svg-node" transform="translate(30, 30)">
+                                    <rect class="svg-node-box" width="140" height="55" />
+                                    <text class="svg-text-title" x="70" y="24" text-anchor="middle">💻 Client Workstation</text>
+                                    <text class="svg-text-sub" x="70" y="42" text-anchor="middle">192.0.2.100</text>
+                                </g>
+
+                                <!-- Node: Local DNS Resolver -->
+                                <g id="node-resolver" class="svg-node" transform="translate(25, 195)">
+                                    <rect class="svg-node-box" width="150" height="65" fill="url(#resolverGrad)" />
+                                    <text class="svg-text-title" x="75" y="24" text-anchor="middle">🔄 Local Resolver</text>
+                                    <text class="svg-text-sub" x="75" y="42" text-anchor="middle">IP: 192.0.2.1</text>
+                                    <text class="svg-text-sub" x="75" y="56" text-anchor="middle" fill="#a855f7">Port 53 (UDP)</text>
+                                </g>
+
+                                <!-- Node: DNS Cache -->
+                                <g id="node-cache" class="svg-node" transform="translate(225, 205)">
+                                    <rect class="svg-node-box" width="105" height="50" />
+                                    <text class="svg-text-title" x="52" y="22" text-anchor="middle">⚡ DNS Cache</text>
+                                    <text class="svg-text-sub" x="52" y="38" text-anchor="middle" id="svgCacheCountText">0 Entries</text>
+                                </g>
+
+                                <!-- Node: Authoritative DNS Server -->
+                                <g id="node-server" class="svg-node" transform="translate(270, 335)">
+                                    <rect class="svg-node-box" width="160" height="70" fill="url(#serverGrad)" />
+                                    <text class="svg-text-title" x="80" y="24" text-anchor="middle">🏛️ DNS Server (NS1)</text>
+                                    <text class="svg-text-sub" x="80" y="42" text-anchor="middle">ns1.univcampus.edu</text>
+                                    <text class="svg-text-ip" x="80" y="58" text-anchor="middle">Zone: univcampus.edu</text>
+                                </g>
+
+                                <!-- Host Node: web.univcampus.edu (CNAME) -->
+                                <g id="node-record-web" class="svg-node" transform="translate(460, 90)">
+                                    <rect class="svg-node-box" width="145" height="55" />
+                                    <text class="svg-text-title" x="72" y="22" text-anchor="middle">web.univcampus.edu</text>
+                                    <text class="svg-text-sub" x="72" y="38" text-anchor="middle" fill="#c084fc">CNAME &rarr; www</text>
+                                    <text class="svg-text-sub" x="72" y="50" text-anchor="middle">Alias for web server</text>
+                                </g>
+
+                                <!-- Host Node: www.univcampus.edu (A) -->
+                                <g id="node-record-www" class="svg-node" transform="translate(460, 195)">
+                                    <rect class="svg-node-box" width="145" height="55" />
+                                    <text class="svg-text-title" x="72" y="22" text-anchor="middle">www.univcampus.edu</text>
+                                    <text class="svg-text-sub" x="72" y="38" text-anchor="middle">A Record (Web)</text>
+                                    <text class="svg-text-ip" x="72" y="50" text-anchor="middle" id="svgWwwIpText">192.0.2.10</text>
+                                </g>
+
+                                <!-- Host Node: mail.univcampus.edu (A / MX Target) -->
+                                <g id="node-record-mail" class="svg-node" transform="translate(460, 305)">
+                                    <rect class="svg-node-box" width="145" height="60" />
+                                    <text class="svg-text-title" x="72" y="20" text-anchor="middle">mail.univcampus.edu</text>
+                                    <text class="svg-text-sub" x="72" y="36" text-anchor="middle">A Record &amp; MX Target</text>
+                                    <text class="svg-text-ip" x="72" y="52" text-anchor="middle">192.0.2.20</text>
+                                </g>
+
+                                <!-- Host Node: cse.univcampus.edu (A) -->
+                                <g id="node-record-cse" class="svg-node" transform="translate(460, 405)">
+                                    <rect class="svg-node-box" width="145" height="55" />
+                                    <text class="svg-text-title" x="72" y="22" text-anchor="middle">cse.univcampus.edu</text>
+                                    <text class="svg-text-sub" x="72" y="38" text-anchor="middle">A Record (CSE Dept)</text>
+                                    <text class="svg-text-ip" x="72" y="50" text-anchor="middle">192.0.2.30</text>
+                                </g>
+
+                                <!-- Label for MX -->
+                                <g id="node-record-mx" transform="translate(390, 290)">
+                                    <rect width="80" height="24" rx="4" fill="rgba(245,158,11,0.2)" stroke="#f59e0b" stroke-width="1" />
+                                    <text x="40" y="16" fill="#fbbf24" font-size="10" font-weight="bold" text-anchor="middle" font-family="sans-serif">MX (Pref: 10)</text>
+                                </g>
+                            </svg>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- E. DNS Command Simulator (Terminal Window) -->
+                <section class="terminal-card" id="secTerminalSimulator" style="margin-top: 1.5rem;">
+                    <div class="terminal-header">
+                        <div class="terminal-window-buttons">
+                            <span class="window-btn btn-close"></span>
+                            <span class="window-btn btn-min"></span>
+                            <span class="window-btn btn-max"></span>
+                        </div>
+                        <div class="terminal-title">DNS Command Simulator — student@campus-workstation: ~</div>
+                        <div style="font-size: 0.72rem; color: #4ade80;">● ONLINE</div>
+                    </div>
+                    <!-- Terminal Quick Command Action Chips -->
+                    <div class="terminal-quick-buttons">
+                        <span class="terminal-btn-label">Run Command:</span>
+                        <button class="term-cmd-btn" data-cmd="nslookup www.univcampus.edu">nslookup www.univcampus.edu</button>
+                        <button class="term-cmd-btn" data-cmd="nslookup web.univcampus.edu">nslookup web.univcampus.edu</button>
+                        <button class="term-cmd-btn" data-cmd="nslookup mail.univcampus.edu">nslookup mail.univcampus.edu</button>
+                        <button class="term-cmd-btn" data-cmd="nslookup cse.univcampus.edu">nslookup cse.univcampus.edu</button>
+                        <button class="term-cmd-btn" data-cmd="nslookup -type=MX univcampus.edu">nslookup -type=MX univcampus.edu</button>
+                        <button class="term-cmd-btn" data-cmd="nslookup unknown.univcampus.edu" style="color: #fb7185;">nslookup unknown.univcampus.edu</button>
+                    </div>
+                    <!-- Terminal Screen Output -->
+                    <div class="terminal-body" id="terminalOutputArea">
+                        <div class="terminal-output">DNS Name Resolution Diagnostic Shell (univcampus.edu)
+Type 'help' for available commands, or click the quick command buttons above.
+--------------------------------------------------------------------------------</div>
+                        <div class="terminal-prompt-line">
+                            <span class="terminal-prompt">student@campus-workstation:~$</span>
+                            <input type="text" class="terminal-input" id="termCliInput" placeholder="Type nslookup command and press Enter...">
+                        </div>
+                    </div>
+                    <!-- Terminal Simulation Disclaimer -->
+                    <div class="terminal-disclaimer">
+                        <span>⚠️</span>
+                        <span>Simulated Command Shell — commands query the internal campus DNS simulation engine (not live internet).</span>
+                    </div>
+                </section>
+
+                <!-- F. DNS Resolver Cache Simulation -->
+                <section class="card" id="secCacheSim" style="margin-top: 1.5rem;">
+                    <div class="card-header">
+                        <div class="card-header-left">
+                            <span class="card-icon">💾</span>
+                            <h2>Local Resolver DNS Cache</h2>
+                        </div>
+                        <button class="btn btn-danger btn-sm" id="btnClearCacheBtn">Clear Cache</button>
+                    </div>
+                    <div class="card-body">
+                        <div class="cache-stats-bar">
+                            <div class="cache-stat-item">Total Queries: <strong id="statTotalQueries">0</strong></div>
+                            <div class="cache-stat-item">Cache Hits: <strong id="statCacheHits" style="color: #34d399;">0</strong></div>
+                            <div class="cache-stat-item">Cache Misses: <strong id="statCacheMisses" style="color: #fbbf24;">0</strong></div>
+                            <div class="cache-stat-item">Hit Ratio: <strong id="statHitRatio">0%</strong></div>
+                        </div>
+
+                        <div class="records-table-wrapper">
+                            <table class="records-table" id="cacheTable">
+                                <thead>
+                                    <tr>
+                                        <th>Domain</th>
+                                        <th>Type</th>
+                                        <th>Target / IP</th>
+                                        <th>TTL (s)</th>
+                                        <th>Hits</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="cacheTableBody">
+                                    <tr>
+                                        <td colspan="5" class="cache-empty-state">
+                                            Cache is currently empty. Run a DNS query to populate the resolver cache.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+
+        <!-- BOTTOM PANELS -->
+        <!-- G. Educational Explanations: Record Types -->
+        <section class="card" style="margin-top: 1.5rem;">
+            <div class="card-header">
+                <div class="card-header-left">
+                    <span class="card-icon">📖</span>
+                    <h2>DNS Record Types Reference Guide</h2>
+                </div>
+                <span class="card-badge">RFC 1035 Standards</span>
+            </div>
+            <div class="card-body">
+                <div class="edu-cards-grid">
+                    <!-- A Record -->
+                    <div class="edu-card">
+                        <h4><span class="type-badge type-badge-a">A Record</span> Address Record</h4>
+                        <p>Maps a hostname directly to a 32-bit IPv4 address. Enables clients to contact destination servers by human-readable names.</p>
+                        <div class="edu-code-example">www.univcampus.edu &rarr; 192.0.2.10</div>
+                    </div>
+                    <!-- CNAME Record -->
+                    <div class="edu-card">
+                        <h4><span class="type-badge type-badge-cname">CNAME</span> Canonical Name</h4>
+                        <p>Creates an alias pointing to another canonical hostname. Decouples service names from direct IP configurations and streamlines IP migrations.</p>
+                        <div class="edu-code-example">web.univcampus.edu &rarr; www.univcampus.edu</div>
+                    </div>
+                    <!-- MX Record -->
+                    <div class="edu-card">
+                        <h4><span class="type-badge type-badge-mx">MX Record</span> Mail Exchanger</h4>
+                        <p>Specifies the Mail Transfer Agent (MTA) server responsible for accepting incoming email for the domain, with numerical priority preference.</p>
+                        <div class="edu-code-example">univcampus.edu &rarr; mail.univcampus.edu (Priority: 10)</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- H. Learning Outcomes -->
+        <section class="card" style="margin-top: 1.5rem;">
+            <div class="card-header">
+                <div class="card-header-left">
+                    <span class="card-icon">🎯</span>
+                    <h2>Learning Outcomes</h2>
+                </div>
+                <span class="card-badge">Applied Computer Networks Assessment</span>
+            </div>
+            <div class="card-body">
+                <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 0.75rem;">
+                    After completing this simulation, the student should understand:
+                </p>
+                <div class="outcomes-list">
+                    <div class="outcome-item">
+                        <span class="outcome-check">✔</span>
+                        <span>How DNS maps human-friendly domain names to machine-routable IP addresses.</span>
+                    </div>
+                    <div class="outcome-item">
+                        <span class="outcome-check">✔</span>
+                        <span>The purpose and structure of <strong>A records</strong> for IPv4 host binding.</span>
+                    </div>
+                    <div class="outcome-item">
+                        <span class="outcome-check">✔</span>
+                        <span>The purpose and resolution mechanics of <strong>CNAME records</strong> as canonical aliases.</span>
+                    </div>
+                    <div class="outcome-item">
+                        <span class="outcome-check">✔</span>
+                        <span>The purpose of <strong>MX records</strong> and priority rankings in email routing.</span>
+                    </div>
+                    <div class="outcome-item">
+                        <span class="outcome-check">✔</span>
+                        <span>The recursive and iterative DNS resolution process step-by-step.</span>
+                    </div>
+                    <div class="outcome-item">
+                        <span class="outcome-check">✔</span>
+                        <span>How <strong>DNS caching</strong> prevents redundant network round-trips and reduces server load.</span>
+                    </div>
+                    <div class="outcome-item">
+                        <span class="outcome-check">✔</span>
+                        <span>What happens when a physical server IP address changes.</span>
+                    </div>
+                    <div class="outcome-item">
+                        <span class="outcome-check">✔</span>
+                        <span><strong>Why a CNAME record does not need to change</strong> when the target server's IP changes.</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+        <p class="footer-text">
+            <strong>DNS Name Resolution Simulation</strong> | Applied Computer Networks
+        </p>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="dns-engine.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
